@@ -12,10 +12,11 @@ class SOC(
     memoryFile:            String = "",
     ramFile:               String = "",
     numGPIO:               Int = 8,
+    simGPIO:               Boolean = false,
   ) extends Module {
   val io = IO(new Bundle {
     val led0            = Output(Bool())     // LED 0 is the heartbeat
-    val GPIO0External   = Analog(numGPIO.W)  // GPIO external port
+    val GPIO0External   = if (!simGPIO) Analog(numGPIO.W) else new SimGPIO(numGPIO)
     val UART0SerialPort = new UARTSerialPort // UART0 serial port
   })
 
@@ -47,7 +48,7 @@ class SOC(
 
   // Instantiate our core
   val core = Module(
-    new CPUSingleCycle(cpuFrequency, entryPoint, bitWidth, instructionMemorySize, dataMemorySize, numGPIO)
+    new CPUSingleCycle(cpuFrequency, entryPoint, bitWidth, instructionMemorySize, dataMemorySize, numGPIO, simGPIO)
   )
 
   // Connect the core to the devices

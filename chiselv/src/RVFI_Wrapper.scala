@@ -35,13 +35,16 @@ class RVFICPUWrapper(
     bitWidth:              Int = 32,
     instructionMemorySize: Int = 64 * 1024,
     dataMemorySize:        Int = 64 * 1024,
+    numGPIO:               Int = 0,
+    simGPIO:               Boolean = false,
   ) extends CPUSingleCycle(
       cpuFrequency          = cpuFrequency,
       entryPoint            = 0x0,
       bitWidth              = bitWidth,
       instructionMemorySize = instructionMemorySize,
       dataMemorySize        = dataMemorySize,
-      numGPIO               = 0,
+      numGPIO               = numGPIO,
+      simGPIO               = simGPIO,
     ) {
   val rvfi = IO(new RVFIPort) // RVFI interface for RISCV-Formal
 

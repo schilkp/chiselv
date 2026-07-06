@@ -4,6 +4,12 @@ import chisel3._
 import chisel3.experimental.Analog
 import chisel3.util.HasBlackBoxInline // For Analog type
 
+class SimGPIO(numGPIO: Int = 32) extends Bundle {
+  val in           = Input(UInt(numGPIO.W))
+  val out          = Output(UInt(numGPIO.W))
+  val directionOut = Output(UInt(numGPIO.W))
+}
+
 class GPIOPort(bitWidth: Int = 32) extends Bundle {
   val dataIn         = Input(UInt(bitWidth.W))
   val valueOut       = Output(UInt(bitWidth.W))
@@ -13,14 +19,18 @@ class GPIOPort(bitWidth: Int = 32) extends Bundle {
   val stall          = Output(Bool()) // >1 => Stall, 0 => Run
 }
 
-class GPIO(bitWidth: Int = 32, numGPIO: Int = 8) extends Module {
+class GPIO(
+    bitWidth: Int = 32,
+    numGPIO:  Int = 8,
+    simGPIO:  Boolean = false,
+  ) extends Module {
   require(
     numGPIO <= bitWidth,
     "Number of GPIOs must be less than or equal to the bitwidth, if needed, create another GPIO bank.",
   )
   val io = IO(new Bundle {
     val GPIOPort     = new GPIOPort(bitWidth)
-    val externalPort = Analog(numGPIO.W)
+    val externalPort = if (!simGPIO) Analog(numGPIO.W) else new SimGPIO(numGPIO)
   })
 
   val GPIO      = RegInit(0.U(bitWidth.W))
@@ -32,11 +42,20 @@ class GPIO(bitWidth: Int = 32, numGPIO: Int = 8) extends Module {
   // Only instantiate GPIO external interface if needed
   // this avoids using Verilator backend on tests that don't need it
   if (numGPIO > 0) {
-    val InOut = Module(new GPIOInOut(numGPIO))
-    io.GPIOPort.valueOut := InOut.io.dataOut
-    InOut.io.dataIn      := GPIO
-    InOut.io.dir         := direction
-    io.externalPort <> InOut.io.dataIO
+    if (simGPIO) {
+      // Simulation-GPIO without bi-directional pin/inline verilog:
+      val simPort = io.externalPort.asInstanceOf[SimGPIO]
+      simPort.out          := GPIO;
+      io.GPIOPort.valueOut := simPort.out
+      simPort.directionOut := direction;
+    } else {
+      // Normal GPIO with bi-directional pin:
+      val InOut = Module(new GPIOInOut(numGPIO))
+      io.GPIOPort.valueOut := InOut.io.dataOut
+      InOut.io.dataIn      := GPIO
+      InOut.io.dir         := direction
+      io.externalPort <> InOut.io.dataIO
+    }
   } else {
     io.GPIOPort.valueOut := 0.U
     io.externalPort      := DontCare

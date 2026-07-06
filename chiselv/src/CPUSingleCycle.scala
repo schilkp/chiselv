@@ -12,10 +12,10 @@ class CPUSingleCycle(
     instructionMemorySize: Int = 1 * 1024,
     dataMemorySize:        Int = 1 * 1024,
     numGPIO:               Int = 8,
+    simGPIO:               Boolean = false,
   ) extends Module {
   val io = IO(new Bundle {
-    val GPIO0External = Analog(numGPIO.W) // GPIO external port
-
+    val GPIO0External      = if (!simGPIO) Analog(numGPIO.W) else new SimGPIO(numGPIO)
     val UART0Port          = Flipped(new UARTPort) // UART0 data port
     val SysconPort         = Flipped(new SysconPort(bitWidth))
     val instructionMemPort = Flipped(new InstructionMemPort(bitWidth, instructionMemorySize))
@@ -61,7 +61,7 @@ class CPUSingleCycle(
   memoryIOManager.io.SysconPort <> io.SysconPort
 
   // Instantiate and connect GPIO
-  val GPIO0 = Module(new GPIO(bitWidth, numGPIO))
+  val GPIO0 = Module(new GPIO(bitWidth, numGPIO, simGPIO))
   memoryIOManager.io.GPIO0Port <> GPIO0.io.GPIOPort
   if (numGPIO > 0) {
     GPIO0.io.externalPort <> io.GPIO0External
