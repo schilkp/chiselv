@@ -32,6 +32,7 @@ class RVFIPort extends Bundle {
 
 class RVFICPUWrapper(
     cpuFrequency:          Int = 50000000,
+    entryPoint:            Long = 0x0,
     bitWidth:              Int = 32,
     instructionMemorySize: Int = 64 * 1024,
     dataMemorySize:        Int = 64 * 1024,
@@ -39,7 +40,7 @@ class RVFICPUWrapper(
     simGPIO:               Boolean = false,
   ) extends CPUSingleCycle(
       cpuFrequency          = cpuFrequency,
-      entryPoint            = 0x0,
+      entryPoint            = entryPoint,
       bitWidth              = bitWidth,
       instructionMemorySize = instructionMemorySize,
       dataMemorySize        = dataMemorySize,
@@ -125,7 +126,7 @@ class RVFI(
 
   // Instantiate the wrapped CPU with RVFI interface
   val CPU = Module(
-    new RVFICPUWrapper(bitWidth)
+    new RVFICPUWrapper(bitWidth = bitWidth)
   )
 
   // Initialize unused IO

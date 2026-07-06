@@ -55,6 +55,10 @@ object chiselv_rvfi extends BaseProject {
   def mainClass = Some("chiselv.RVFI")
   def sources   = T.sources(millSourcePath / os.up / "chiselv" / "src")
 }
+object chiselv_sim extends BaseProject {
+  def mainClass = Some("chiselv.SimToplevel")
+  def sources   = T.sources(millSourcePath / os.up / "chiselv" / "src")
+}
 
 // -----------------------------------------------------------------------------
 // Command Aliases
